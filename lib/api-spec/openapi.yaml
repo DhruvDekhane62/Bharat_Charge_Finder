@@ -3,20 +3,27 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: ChargePoint India API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: stations
+    description: EV Charging Stations
+  - name: bookings
+    description: Slot Bookings
+  - name: admin
+    description: Admin operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +31,246 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
+  /stations/nearby:
+    get:
+      operationId: getNearbyStations
+      tags: [stations]
+      summary: Get nearby charging stations
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: radius
+          in: query
+          schema:
+            type: number
+            default: 10
+        - name: chargerType
+          in: query
+          schema:
+            type: string
+            enum: [AC, DC, Fast]
+      responses:
+        "200":
+          description: List of nearby stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Station"
+
+  /stations:
+    get:
+      operationId: listStations
+      tags: [stations]
+      summary: List all stations
+      parameters:
+        - name: city
+          in: query
+          schema:
+            type: string
+        - name: chargerType
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Station"
+
+  /stations/{id}:
+    get:
+      operationId: getStation
+      tags: [stations]
+      summary: Get station details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Station details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StationDetail"
+
+  /stations/{id}/slots:
+    get:
+      operationId: getStationSlots
+      tags: [stations]
+      summary: Get available slots for a station
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Available slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Slot"
+
+  /bookings:
+    get:
+      operationId: listBookings
+      tags: [bookings]
+      summary: List user's bookings
+      responses:
+        "200":
+          description: User bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Booking"
+    post:
+      operationId: createBooking
+      tags: [bookings]
+      summary: Create a new booking
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateBookingBody"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /bookings/{id}/cancel:
+    patch:
+      operationId: cancelBooking
+      tags: [bookings]
+      summary: Cancel a booking
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Booking"
+
+  /admin/analytics:
+    get:
+      operationId: getAdminAnalytics
+      tags: [admin]
+      summary: Get usage analytics
+      responses:
+        "200":
+          description: Analytics data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analytics"
+
+  /admin/stations:
+    post:
+      operationId: createStation
+      tags: [admin]
+      summary: Add new station (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStationBody"
+      responses:
+        "201":
+          description: Station created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Station"
+
+  /stations/summary:
+    get:
+      operationId: getStationsSummary
+      tags: [stations]
+      summary: Get platform summary stats
+      responses:
+        "200":
+          description: Summary statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StationsSummary"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +278,258 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    RegisterBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        vehicleType:
+          type: string
+          enum: [2W, 4W, EV]
+      required: [name, email, password, vehicleType]
+
+    LoginBody:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required: [email, password]
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required: [token, user]
+
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        vehicleType:
+          type: string
+      required: [id, name, email, vehicleType]
+
+    Station:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        chargerTypes:
+          type: array
+          items:
+            type: string
+        totalSlots:
+          type: integer
+        availableSlots:
+          type: integer
+        pricePerUnit:
+          type: number
+        rating:
+          type: number
+        operatingHours:
+          type: string
+        status:
+          type: string
+          enum: [active, inactive, maintenance]
+      required: [id, name, address, city, lat, lng, chargerTypes, totalSlots, availableSlots, pricePerUnit, rating, operatingHours, status]
+
+    StationDetail:
+      allOf:
+        - $ref: "#/components/schemas/Station"
+        - type: object
+          properties:
+            slots:
+              type: array
+              items:
+                $ref: "#/components/schemas/Slot"
+            reviews:
+              type: array
+              items:
+                $ref: "#/components/schemas/Review"
+
+    Slot:
+      type: object
+      properties:
+        id:
+          type: string
+        stationId:
+          type: string
+        slotNumber:
+          type: integer
+        status:
+          type: string
+          enum: [available, occupied, booked, faulty]
+        chargerType:
+          type: string
+        startTime:
+          type: string
+        endTime:
+          type: string
+      required: [id, stationId, slotNumber, status, chargerType, startTime, endTime]
+
+    Review:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        rating:
+          type: integer
+        comment:
+          type: string
+        createdAt:
+          type: string
+      required: [id, userId, userName, rating, comment, createdAt]
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        stationId:
+          type: string
+        stationName:
+          type: string
+        slotId:
+          type: string
+        scheduledTime:
+          type: string
+        duration:
+          type: integer
+        status:
+          type: string
+          enum: [confirmed, cancelled, completed, pending]
+        chargerType:
+          type: string
+        totalCost:
+          type: number
+        createdAt:
+          type: string
+      required: [id, userId, stationId, stationName, slotId, scheduledTime, duration, status, chargerType, totalCost, createdAt]
+
+    CreateBookingBody:
+      type: object
+      properties:
+        stationId:
+          type: string
+        slotId:
+          type: string
+        scheduledTime:
+          type: string
+        duration:
+          type: integer
+      required: [stationId, slotId, scheduledTime, duration]
+
+    CreateStationBody:
+      type: object
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        lat:
+          type: number
+        lng:
+          type: number
+        chargerTypes:
+          type: array
+          items:
+            type: string
+        totalSlots:
+          type: integer
+        pricePerUnit:
+          type: number
+        operatingHours:
+          type: string
+      required: [name, address, city, lat, lng, chargerTypes, totalSlots, pricePerUnit, operatingHours]
+
+    Analytics:
+      type: object
+      properties:
+        totalBookings:
+          type: integer
+        activeStations:
+          type: integer
+        totalRevenue:
+          type: number
+        avgRating:
+          type: number
+        bookingsByDay:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              count:
+                type: integer
+            required: [date, count]
+        popularStations:
+          type: array
+          items:
+            type: object
+            properties:
+              stationName:
+                type: string
+              bookingCount:
+                type: integer
+            required: [stationName, bookingCount]
+        chargerTypeBreakdown:
+          type: array
+          items:
+            type: object
+            properties:
+              type:
+                type: string
+              count:
+                type: integer
+            required: [type, count]
+      required: [totalBookings, activeStations, totalRevenue, avgRating, bookingsByDay, popularStations, chargerTypeBreakdown]
+
+    StationsSummary:
+      type: object
+      properties:
+        totalStations:
+          type: integer
+        totalSlots:
+          type: integer
+        availableNow:
+          type: integer
+        citiesCovered:
+          type: integer
+        totalEVsServed:
+          type: integer
+      required: [totalStations, totalSlots, availableNow, citiesCovered, totalEVsServed]
