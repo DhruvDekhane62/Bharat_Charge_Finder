@@ -2,13 +2,7 @@ import { Link } from "wouter";
 import { Zap, ArrowRight, MapPin, Check } from "lucide-react";
 import { useLang } from "@/contexts/LanguageContext";
 import { useGetStationsSummary } from "@workspace/api-client-react";
-
-const PINS: Array<[number, number, string]> = [
-  [6.5,  52, "S"],[12, 45, "S"],[18, 38, "S"],[24, 55, "S"],
-  [30,   42, "S"],[36, 30, "S"],[42, 58, "S"],[48, 36, "S"],
-  [54,   62, "S"],[60, 40, "S"],[67, 50, "S"],[72, 34, "S"],
-  [78,   56, "S"],[84, 44, "S"],[90, 65, "S"],[94, 52, "S"],
-];
+import IsoSceneHero from "@/components/IsoSceneHero";
 
 const chargerLineup = [
   {
@@ -43,145 +37,126 @@ const chargerLineup = [
 
 const cities = ["Mumbai", "Delhi", "Bangalore", "Hyderabad", "Pune", "Chennai", "Ahmedabad", "Noida"];
 
-function Pin({ label, delay = 0 }: { label: string; delay?: number }) {
-  return (
-    <div
-      className="absolute -translate-x-1/2 -translate-y-full pointer-events-none select-none"
-      style={{ animation: `pinFloat 3s ease-in-out infinite`, animationDelay: `${delay}s` }}
-    >
-      <div className="relative flex flex-col items-center">
-        <div className="absolute bottom-0 w-4 h-1.5 bg-primary/40 blur-sm rounded-full translate-y-1.5" />
-        <div className="relative w-7 h-7 rounded-full rounded-br-none rotate-45 bg-gradient-to-br from-primary to-red-700 shadow-[0_0_12px_rgba(239,68,68,0.5)] border border-red-600/60">
-          <span className="absolute inset-0 flex items-center justify-center -rotate-45 text-[9px] font-black text-white">
-            {label}
-          </span>
-        </div>
-        <div className="w-0 h-0 border-l-[4px] border-r-[4px] border-t-[6px] border-l-transparent border-r-transparent border-t-red-700 -mt-px" />
-      </div>
-    </div>
-  );
-}
-
 export default function Landing() {
-  const { t, lang } = useLang();
+  const { t } = useLang();
   const { data: summary } = useGetStationsSummary();
 
   return (
     <div className="min-h-screen bg-background">
 
-      {/* ════ HERO ════ */}
+      {/* ════ HERO — two-column split ════ */}
       <section className="relative overflow-hidden bg-background" style={{ minHeight: "92vh" }}>
-        {/* Starfield */}
+        {/* Subtle starfield */}
         <div className="absolute inset-0 pointer-events-none">
-          {[[10,8],[20,15],[35,5],[50,12],[65,7],[80,3],[90,18],[15,25],[45,20],[70,22],[85,10],[30,30],[55,28],[75,16],[5,35],[25,40],[60,38],[88,32],[40,45],[12,42]].map(([l, t], i) => (
+          {[[8,6],[22,14],[38,5],[52,11],[68,8],[82,3],[92,17],[14,24],[47,19],[71,21],[86,9],[28,29],[57,27],[76,15],[4,34],[24,39],[62,37],[89,31],[41,44],[11,41]].map(([l,t],i)=>(
             <div key={i} className="absolute rounded-full bg-white"
-              style={{ left:`${l}%`, top:`${t}%`, width: i%3===0?"2px":"1px", height: i%3===0?"2px":"1px",
-                opacity: 0.3+(i%4)*0.1, animation:`starTwinkle ${2+(i%3)}s ease-in-out infinite`, animationDelay:`${i*0.3}s` }}
+              style={{ left:`${l}%`, top:`${t}%`, width:i%3===0?"2px":"1px", height:i%3===0?"2px":"1px",
+                opacity:0.15+(i%4)*0.08,
+                animation:`starTwinkle ${2+(i%3)}s ease-in-out infinite`,
+                animationDelay:`${i*0.3}s` }}
             />
           ))}
         </div>
+
         {/* Horizon glow */}
         <div className="absolute bottom-0 left-0 right-0 pointer-events-none"
-          style={{ height:"55%", background:"radial-gradient(ellipse 100% 60% at 50% 100%, rgba(239,68,68,0.08) 0%, rgba(120,20,20,0.12) 40%, transparent 100%)" }}
+          style={{ height:"50%", background:"radial-gradient(ellipse 80% 50% at 65% 100%, rgba(239,68,68,0.07) 0%, rgba(120,20,20,0.1) 45%, transparent 100%)" }}
         />
-        {/* Headline */}
-        <div className="relative z-10 flex flex-col items-center justify-center pt-24 pb-4 px-6 text-center">
-          <p className="text-primary/80 text-xs font-bold tracking-[0.35em] uppercase mb-5">India's Largest EV Network</p>
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-tight max-w-3xl">
-            Join our network of <span className="text-white">{summary?.totalStations ?? 12}+</span>
-          </h1>
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-black leading-tight mt-1">
-            <span className="text-primary">EV Charging </span>
-            <span className="text-foreground">Stations</span>
-          </h2>
-          <p className="mt-5 text-muted-foreground text-base max-w-md">
-            {summary?.citiesCovered ?? 8} cities. {summary?.totalSlots ?? 68} charge points. Book a slot in seconds.
-          </p>
-          <div className="flex flex-wrap gap-3 justify-center mt-8">
-            <Link href="/map">
-              <button data-testid="button-hero-cta" className="flex items-center gap-2 bg-primary text-white font-bold px-7 py-3 rounded-sm hover:bg-primary/90 transition-colors text-sm uppercase tracking-wider">
-                <MapPin className="h-4 w-4" /> Find Stations
-              </button>
-            </Link>
-            <Link href="/stations">
-              <button data-testid="button-hero-cta2" className="flex items-center gap-2 bg-white/8 text-foreground font-bold px-7 py-3 rounded-sm hover:bg-white/12 transition-colors text-sm uppercase tracking-wider border border-border">
-                Browse Network <ArrowRight className="h-4 w-4" />
-              </button>
-            </Link>
+
+        {/* Main two-column layout */}
+        <div className="relative z-10 max-w-7xl mx-auto px-6 lg:px-8 flex flex-col lg:flex-row items-center gap-8 lg:gap-0 pt-16 pb-6 lg:pt-20 lg:pb-0" style={{ minHeight: "92vh" }}>
+
+          {/* ── LEFT: Text content ─────────────────────── */}
+          <div className="flex-1 flex flex-col justify-center lg:pr-12 text-center lg:text-left z-10">
+            <p className="text-primary/80 text-xs font-bold tracking-[0.35em] uppercase mb-5">
+              India's Largest EV Network
+            </p>
+
+            <h1 className="text-4xl sm:text-5xl xl:text-6xl font-black text-foreground leading-[1.08] max-w-xl">
+              Join our network of{" "}
+              <span className="text-primary">{summary?.totalStations ?? 12}+</span>
+            </h1>
+            <h2 className="text-4xl sm:text-5xl xl:text-6xl font-black leading-[1.08] mt-1">
+              <span className="text-primary">EV Charging </span>
+              <span className="text-foreground">Stations</span>
+            </h2>
+
+            <p className="mt-5 text-muted-foreground text-base max-w-md mx-auto lg:mx-0 leading-relaxed">
+              {summary?.citiesCovered ?? 8} cities across India.{" "}
+              {summary?.totalSlots ?? 68} charge points available.{" "}
+              Book a slot in seconds.
+            </p>
+
+            {/* Mini stats strip */}
+            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6 justify-center lg:justify-start">
+              {[
+                { val: summary?.totalStations ?? 12,     label: "Stations" },
+                { val: summary?.availableNow ?? 40,      label: "Live Now" },
+                { val: summary?.citiesCovered ?? 8,      label: "Cities" },
+              ].map((s, i) => (
+                <div key={i} className="flex items-baseline gap-1.5">
+                  <span className="text-2xl font-black tabular-nums">{s.val}</span>
+                  <span className="text-xs text-muted-foreground uppercase tracking-wider font-medium">{s.label}</span>
+                </div>
+              ))}
+            </div>
+
+            {/* CTA buttons */}
+            <div className="flex flex-wrap gap-3 justify-center lg:justify-start mt-8">
+              <Link href="/map">
+                <button data-testid="button-hero-cta"
+                  className="flex items-center gap-2 bg-primary text-white font-bold px-7 py-3 rounded-sm hover:bg-primary/90 transition-colors text-sm uppercase tracking-wider">
+                  <MapPin className="h-4 w-4" /> Find Stations
+                </button>
+              </Link>
+              <Link href="/stations">
+                <button data-testid="button-hero-cta2"
+                  className="flex items-center gap-2 bg-white/8 text-foreground font-bold px-7 py-3 rounded-sm hover:bg-white/12 transition-colors text-sm uppercase tracking-wider border border-border">
+                  Browse Network <ArrowRight className="h-4 w-4" />
+                </button>
+              </Link>
+            </div>
+
+            {/* Trust note */}
+            <p className="text-xs text-muted-foreground mt-6 flex items-center gap-1.5 justify-center lg:justify-start">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+              Live station data · Instant slot booking · Free to use
+            </p>
+          </div>
+
+          {/* ── RIGHT: Isometric Scene ──────────────────── */}
+          <div className="flex-1 flex items-center justify-center lg:justify-end relative w-full lg:w-auto">
+            {/* Faint grid overlay behind illustration */}
+            <div className="absolute inset-0 pointer-events-none opacity-20"
+              style={{ backgroundImage:"linear-gradient(rgba(239,68,68,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.15) 1px, transparent 1px)",
+                backgroundSize:"40px 40px" }}
+            />
+            <div className="relative w-full max-w-xl lg:max-w-2xl" style={{ minHeight: 380 }}>
+              {/* Glow ring behind scene */}
+              <div className="absolute inset-x-0 bottom-8 h-32 pointer-events-none"
+                style={{ background:"radial-gradient(ellipse 70% 40% at 58% 100%, rgba(239,68,68,0.18) 0%, transparent 70%)" }}
+              />
+              <IsoSceneHero />
+            </div>
           </div>
         </div>
 
-        {/* Cityscape + Pins */}
-        <div className="relative w-full mt-2" style={{ height: "42vh", minHeight: 260 }}>
-          {PINS.map(([x, y, label], i) => (
-            <div key={i} className="absolute z-20" style={{ left:`${x}%`, top:`${y}%` }}>
-              <Pin label={label} delay={i * 0.18} />
-            </div>
-          ))}
-          <svg className="absolute bottom-0 left-0 w-full" viewBox="0 0 1440 320" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
-            <defs>
-              <linearGradient id="cg1" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#1a1f3a"/>
-                <stop offset="100%" stopColor="#0d1128"/>
-              </linearGradient>
-              <linearGradient id="cg2" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#141830"/>
-                <stop offset="100%" stopColor="#0a0d1f"/>
-              </linearGradient>
-              <linearGradient id="tg" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0f2010"/>
-                <stop offset="100%" stopColor="#071209"/>
-              </linearGradient>
-            </defs>
-            <rect x="0" y="180" width="1440" height="140" fill="#0d1128"/>
-            <rect x="0" y="220" width="40" height="100" fill="#161b35"/><rect x="42" y="200" width="30" height="120" fill="#161b35"/>
-            <rect x="74" y="215" width="25" height="105" fill="#151a32"/><rect x="101" y="190" width="35" height="130" fill="#161b35"/>
-            <rect x="138" y="210" width="28" height="110" fill="#151a32"/><rect x="168" y="205" width="22" height="115" fill="#161b35"/>
-            <rect x="1200" y="210" width="40" height="110" fill="#161b35"/><rect x="1242" y="195" width="35" height="125" fill="#151a32"/>
-            <rect x="1279" y="215" width="30" height="105" fill="#161b35"/><rect x="1311" y="205" width="38" height="115" fill="#151a32"/>
-            <rect x="1351" y="220" width="28" height="100" fill="#161b35"/><rect x="1381" y="200" width="59" height="120" fill="#151a32"/>
-            <rect x="190" y="170" width="38" height="150" fill="url(#cg2)"/><rect x="230" y="155" width="30" height="165" fill="url(#cg2)"/>
-            <rect x="262" y="175" width="45" height="145" fill="url(#cg2)"/><rect x="309" y="160" width="25" height="160" fill="url(#cg2)"/>
-            <rect x="238" y="140" width="2" height="15" fill="#ef4444" opacity="0.6"/><rect x="274" y="160" width="2" height="15" fill="#ef4444" opacity="0.5"/>
-            <rect x="340" y="100" width="45" height="220" fill="url(#cg1)"/><rect x="387" y="120" width="32" height="200" fill="url(#cg2)"/>
-            <rect x="421" y="85" width="55" height="235" fill="url(#cg1)"/><rect x="478" y="130" width="28" height="190" fill="url(#cg2)"/>
-            <rect x="365" y="88" width="3" height="12" fill="#ffffff" opacity="0.3"/><rect x="446" y="72" width="3" height="13" fill="#ef4444" opacity="0.7"/>
-            <rect x="508" y="55" width="60" height="265" fill="url(#cg1)"/><rect x="570" y="70" width="42" height="250" fill="url(#cg2)"/>
-            <rect x="614" y="40" width="70" height="280" fill="url(#cg1)"/><rect x="686" y="65" width="50" height="255" fill="url(#cg2)"/>
-            <rect x="738" y="50" width="58" height="270" fill="url(#cg1)"/>
-            <rect x="647" y="25" width="4" height="15" fill="#ffffff" opacity="0.4"/><rect x="648" y="20" width="2" height="5" fill="#ef4444" opacity="0.9"/>
-            <rect x="536" y="42" width="3" height="13" fill="#ef4444" opacity="0.6"/><rect x="760" y="38" width="3" height="12" fill="#ffffff" opacity="0.35"/>
-            <rect x="798" y="90" width="48" height="230" fill="url(#cg1)"/><rect x="848" y="110" width="36" height="210" fill="url(#cg2)"/>
-            <rect x="886" y="75" width="55" height="245" fill="url(#cg1)"/><rect x="943" y="125" width="30" height="195" fill="url(#cg2)"/>
-            <rect x="975" y="105" width="42" height="215" fill="url(#cg1)"/><rect x="907" y="62" width="3" height="13" fill="#ef4444" opacity="0.7"/>
-            <rect x="1019" y="140" width="38" height="180" fill="url(#cg2)"/><rect x="1059" y="120" width="50" height="200" fill="url(#cg1)"/>
-            <rect x="1111" y="150" width="32" height="170" fill="url(#cg2)"/><rect x="1145" y="130" width="44" height="190" fill="url(#cg1)"/>
-            {[0,1,2,3,4,5,6].map(r=>[0,1,2].map(c=><rect key={`wc${r}${c}`} x={620+c*20} y={55+r*30} width="10" height="14" fill="#fbbf24" opacity={0.15}/>))}
-            {[0,1,2,3,4].map(r=>[0,1].map(c=><rect key={`wl${r}${c}`} x={350+c*18} y={112+r*26} width="9" height="12" fill="#fbbf24" opacity={0.12}/>))}
-            {[0,1,2,3,4].map(r=>[0,1,2].map(c=><rect key={`wr${r}${c}`} x={892+c*16} y={88+r*28} width="9" height="12" fill="#fbbf24" opacity={0.12}/>))}
-            <rect x="0" y="296" width="1440" height="24" fill="#07091a"/>
-            {[20,55,90,125,158].map((x,i)=><g key={`tl${i}`}><ellipse cx={x} cy={285} rx={10+i%3*3} ry={14+i%2*4} fill="url(#tg)"/></g>)}
-            {[1280,1315,1350,1385,1415].map((x,i)=><g key={`tr${i}`}><ellipse cx={x} cy={285} rx={10+i%3*3} ry={14+i%2*4} fill="url(#tg)"/></g>)}
-            <rect x="0" y="308" width="1440" height="12" fill="hsl(236,74%,6%)"/>
-          </svg>
-        </div>
+        <style>{`
+          @keyframes starTwinkle { 0%,100%{opacity:.1} 50%{opacity:.5} }
+        `}</style>
       </section>
-
-      <style>{`
-        @keyframes pinFloat { 0%,100%{transform:translate(-50%,-100%) translateY(0px)} 50%{transform:translate(-50%,-100%) translateY(-6px)} }
-        @keyframes starTwinkle { 0%,100%{opacity:.2} 50%{opacity:.7} }
-      `}</style>
 
       {/* ════ STATS BAR ════ */}
       <section className="border-b border-border bg-card">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           <div className="grid grid-cols-2 md:grid-cols-5 divide-x divide-border">
             {[
-              { value: summary?.totalStations ?? 12, label: "Stations" },
-              { value: summary?.totalSlots ?? 68, label: "Charge Points" },
-              { value: summary?.availableNow ?? 40, label: "Available Now" },
-              { value: summary?.citiesCovered ?? 8, label: "Cities" },
-              { value: summary?.totalEVsServed ? `${Math.floor(summary.totalEVsServed/1000)}K+` : "1K+", label: "EVs Charged" },
+              { value: summary?.totalStations ?? 12,  label: "Stations" },
+              { value: summary?.totalSlots ?? 68,     label: "Charge Points" },
+              { value: summary?.availableNow ?? 40,   label: "Available Now" },
+              { value: summary?.citiesCovered ?? 8,   label: "Cities" },
+              { value: summary?.totalEVsServed
+                  ? `${Math.floor(summary.totalEVsServed/1000)}K+` : "1K+", label: "EVs Charged" },
             ].map((stat, i) => (
               <div key={i} className="py-6 px-4 text-center" data-testid={`stat-${i}`}>
                 <div className="text-3xl font-black tabular-nums">{stat.value}</div>
