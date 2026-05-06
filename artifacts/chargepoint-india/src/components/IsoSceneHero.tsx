@@ -115,10 +115,10 @@ export default function IsoSceneHero() {
           <stop offset="0%" stopColor="#f87171" />
           <stop offset="100%" stopColor="#dc2626" />
         </linearGradient>
-        {/* Platform subtle gradient */}
+        {/* Platform subtle gradient — charcoal */}
         <linearGradient id="platTopGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#1c2a50" />
-          <stop offset="100%" stopColor="#111e3a" />
+          <stop offset="0%" stopColor="#242428" />
+          <stop offset="100%" stopColor="#1a1a1e" />
         </linearGradient>
       </defs>
 
@@ -129,8 +129,8 @@ export default function IsoSceneHero() {
           <polygon
             key={key}
             points={p(iso(gx,gy), iso(gx+1,gy), iso(gx+1,gy+1), iso(gx,gy+1))}
-            fill={isAcc ? "#1c0808" : (gx + gy) % 2 === 0 ? "#090e22" : "#0d1432"}
-            stroke={isAcc ? "#ef444430" : "#18224488"}
+            fill={isAcc ? "#1c0808" : (gx + gy) % 2 === 0 ? "#111113" : "#161618"}
+            stroke={isAcc ? "#ef444430" : "#2a2a3480"}
             strokeWidth={isAcc ? 1 : 0.7}
           />
         );
@@ -139,10 +139,10 @@ export default function IsoSceneHero() {
       {/* ── PLATFORM ─────────────────────────────── */}
       {/* Front face (y=2) */}
       <polygon points={p(iso(1.5,2,0), iso(4.1,2,0), iso(4.1,2,0.38), iso(1.5,2,0.38))}
-        fill="#0c1530" />
+        fill="#141416" />
       {/* Right face (x=4.1) */}
       <polygon points={p(iso(4.1,0,0), iso(4.1,2,0), iso(4.1,2,0.38), iso(4.1,0,0.38))}
-        fill="#101c40" />
+        fill="#1a1a1e" />
       {/* Top face */}
       <polygon points={p(iso(1.5,0,0.38), iso(4.1,0,0.38), iso(4.1,2,0.38), iso(1.5,2,0.38))}
         fill="url(#platTopGrad)" />
@@ -151,18 +151,18 @@ export default function IsoSceneHero() {
         <line key={`ptx${gx}`}
           x1={iso(gx,0,0.38).x} y1={iso(gx,0,0.38).y}
           x2={iso(gx,2,0.38).x} y2={iso(gx,2,0.38).y}
-          stroke="#1c2e58" strokeWidth="0.7" />
+          stroke="#2e2e38" strokeWidth="0.7" />
       ))}
       {[0.5,1,1.5].map(gy => (
         <line key={`pty${gy}`}
           x1={iso(1.5,gy,0.38).x} y1={iso(1.5,gy,0.38).y}
           x2={iso(4.1,gy,0.38).x} y2={iso(4.1,gy,0.38).y}
-          stroke="#1c2e58" strokeWidth="0.7" />
+          stroke="#2e2e38" strokeWidth="0.7" />
       ))}
       {/* Platform border highlight */}
       <polyline
         points={p(iso(1.5,0,0.38), iso(4.1,0,0.38), iso(4.1,2,0.38), iso(1.5,2,0.38), iso(1.5,0,0.38))}
-        fill="none" stroke="#253660" strokeWidth="1.2"
+        fill="none" stroke="#3a3a44" strokeWidth="1.2"
       />
 
       {/* ── TREES (behind everything else) ─────── */}
@@ -172,16 +172,16 @@ export default function IsoSceneHero() {
       {/* ── CHARGER COLUMN ───────────────────────── */}
       {/* Back face visible at x=2.7 (left face) — just a slight dark sliver */}
       <polygon points={p(iso(2.7,0.2,0.38), iso(2.7,0.75,0.38), iso(2.7,0.75,3.05), iso(2.7,0.2,3.05))}
-        fill="#080e20" />
+        fill="#0d0d0f" />
       {/* Front face (y=0.75) */}
       <polygon points={p(iso(2.7,0.75,0.38), iso(3.15,0.75,0.38), iso(3.15,0.75,3.05), iso(2.7,0.75,3.05))}
-        fill="#0f1832" />
+        fill="#1e1e22" />
       {/* Right face (x=3.15) */}
       <polygon points={p(iso(3.15,0.2,0.38), iso(3.15,0.75,0.38), iso(3.15,0.75,3.05), iso(3.15,0.2,3.05))}
-        fill="#0d1830" />
+        fill="#161618" />
       {/* Top face */}
       <polygon points={p(iso(2.7,0.2,3.05), iso(3.15,0.2,3.05), iso(3.15,0.75,3.05), iso(2.7,0.75,3.05))}
-        fill="#1a2848" />
+        fill="#2a2a2e" />
       {/* Charger brand bar — red accent stripe near top */}
       <polygon points={p(iso(2.7,0.75,2.75), iso(3.15,0.75,2.75), iso(3.15,0.75,2.88), iso(2.7,0.75,2.88))}
         fill="#ef4444" />
@@ -203,7 +203,7 @@ export default function IsoSceneHero() {
       />
       {/* Bottom base of charger */}
       <polygon points={p(iso(2.65,0.2,0.38), iso(3.2,0.2,0.38), iso(3.2,0.8,0.38), iso(2.65,0.8,0.38))}
-        fill="#1a2848" />
+        fill="#2a2a2e" />
 
       {/* ── CAR SHADOW ───────────────────────────── */}
       <ellipse
@@ -243,7 +243,7 @@ export default function IsoSceneHero() {
       {/* ── CAR DETAILS ──────────────────────────── */}
       {/* Front grille area (right face, x=2, low) */}
       <polygon points={p(iso(2,0.8,0.08), iso(2,1.2,0.08), iso(2,1.2,0.42), iso(2,0.8,0.42))}
-        fill="#1f2937" opacity="0.7" />
+        fill="#1a1a1e" opacity="0.85" />
       {/* Headlights */}
       <polygon points={p(iso(2,0.82,0.36), iso(2,1.05,0.36), iso(2,1.05,0.45), iso(2,0.82,0.45))}
         fill="#fbbf24" opacity="0.9" />
@@ -251,13 +251,13 @@ export default function IsoSceneHero() {
       <ellipse
         cx={iso(2,1.1,0).x} cy={iso(2,1.1,0).y - 5}
         rx={10} ry={15}
-        fill="#1f2937"
+        fill="#111113"
       />
       {/* Rear wheel arch right face */}
       <ellipse
         cx={iso(2,2.3,0).x} cy={iso(2,2.3,0).y - 5}
         rx={10} ry={15}
-        fill="#1f2937"
+        fill="#111113"
       />
       {/* Front bumper lip */}
       <polygon points={p(iso(2,0.8,0), iso(2,2.6,0), iso(2,2.6,0.08), iso(2,0.8,0.08))}
@@ -276,9 +276,9 @@ export default function IsoSceneHero() {
       {/* ── SIGN POST ────────────────────────────── */}
       {/* Post shaft */}
       <polygon points={p(iso(0.68,-0.22,0), iso(0.76,-0.22,0), iso(0.76,-0.22,2.9), iso(0.68,-0.22,2.9))}
-        fill="#374151" />
+        fill="#3a3a40" />
       <polygon points={p(iso(0.76,-0.3,0), iso(0.76,-0.22,0), iso(0.76,-0.22,2.9), iso(0.76,-0.3,2.9))}
-        fill="#1f2937" />
+        fill="#242428" />
       {/* Sign board */}
       <polygon points={signTop} fill="#ef4444" />
       {/* Sign board right-face sliver */}
@@ -302,12 +302,12 @@ export default function IsoSceneHero() {
       <line
         x1={iso(0.0,0.8).x} y1={iso(0.0,0.8).y}
         x2={iso(0.0,2.6).x} y2={iso(0.0,2.6).y}
-        stroke="#253660" strokeWidth="1" strokeDasharray="6 4"
+        stroke="#2e2e38" strokeWidth="1" strokeDasharray="6 4"
       />
       <line
         x1={iso(2.0,0.8).x} y1={iso(2.0,0.8).y}
         x2={iso(2.0,2.6).x} y2={iso(2.0,2.6).y}
-        stroke="#253660" strokeWidth="1" strokeDasharray="6 4"
+        stroke="#2e2e38" strokeWidth="1" strokeDasharray="6 4"
       />
 
       {/* ── AMBIENT GLOW under charger screen ────── */}
