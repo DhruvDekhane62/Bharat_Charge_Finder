@@ -60,7 +60,7 @@ export default function Landing() {
 
         {/* Horizon glow */}
         <div className="absolute bottom-0 left-0 right-0 pointer-events-none"
-          style={{ height:"50%", background:"radial-gradient(ellipse 80% 50% at 65% 100%, rgba(239,68,68,0.07) 0%, rgba(120,20,20,0.1) 45%, transparent 100%)" }}
+          style={{ height:"50%", background:"radial-gradient(ellipse 80% 50% at 65% 100%, rgba(13,207,150,0.08) 0%, rgba(6,35,22,0.12) 45%, transparent 100%)" }}
         />
 
         {/* Main two-column layout */}
@@ -128,13 +128,13 @@ export default function Landing() {
           <div className="flex-1 flex items-center justify-center lg:justify-end relative w-full lg:w-auto">
             {/* Faint grid overlay behind illustration */}
             <div className="absolute inset-0 pointer-events-none opacity-20"
-              style={{ backgroundImage:"linear-gradient(rgba(239,68,68,0.15) 1px, transparent 1px), linear-gradient(90deg, rgba(239,68,68,0.15) 1px, transparent 1px)",
+              style={{ backgroundImage:"linear-gradient(rgba(13,207,150,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(13,207,150,0.12) 1px, transparent 1px)",
                 backgroundSize:"40px 40px" }}
             />
             <div className="relative w-full max-w-xl lg:max-w-2xl" style={{ minHeight: 380 }}>
               {/* Glow ring behind scene */}
               <div className="absolute inset-x-0 bottom-8 h-32 pointer-events-none"
-                style={{ background:"radial-gradient(ellipse 70% 40% at 58% 100%, rgba(239,68,68,0.18) 0%, transparent 70%)" }}
+                style={{ background:"radial-gradient(ellipse 70% 40% at 58% 100%, rgba(13,207,150,0.15) 0%, transparent 70%)" }}
               />
               <IsoSceneHero />
             </div>
