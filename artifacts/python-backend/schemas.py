@@ -20,6 +20,10 @@ class VerifyOTPBody(BaseModel):
     email: EmailStr
     otp: str
 
+class RegisterVerifyOtpBody(BaseModel):
+    otpData: VerifyOTPBody
+    regData: RegisterBody
+
 class UserOut(BaseModel):
     id: str
     name: str

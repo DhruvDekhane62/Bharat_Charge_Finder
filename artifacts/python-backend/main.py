@@ -178,10 +178,10 @@ async def register_request_otp(body: schemas.RegisterBody, db: Session = Depends
     return {"message": "OTP sent to email. Please verify to complete registration."}
 
 @app.post("/auth/register-verify-otp", response_model=schemas.AuthResponse)
-async def register_verify_otp(body: schemas.VerifyOTPBody, reg_data: schemas.RegisterBody, db: Session = Depends(get_db)):
+async def register_verify_otp(body: schemas.RegisterVerifyOtpBody, db: Session = Depends(get_db)):
     # Check OTP record by email
     otp_record = db.query(models.OTP).filter(
-        models.OTP.email == body.email
+        models.OTP.email == body.otpData.email
     ).first()
     
     if not otp_record or otp_record.expires_at < datetime.utcnow():
@@ -194,26 +194,26 @@ async def register_verify_otp(body: schemas.VerifyOTPBody, reg_data: schemas.Reg
         raise HTTPException(status_code=401, detail="Too many failed attempts. Please request a new OTP.")
     
     # Check if OTP code matches
-    if otp_record.otp_code != body.otp:
+    if otp_record.otp_code != body.otpData.otp:
         otp_record.attempts += 1
         db.commit()
         remaining = 7 - otp_record.attempts
         raise HTTPException(status_code=401, detail=f"Invalid OTP. {remaining} attempts remaining.")
         
     # Check if user already registered in the meantime
-    db_user = db.query(models.User).filter(models.User.email == body.email).first()
+    db_user = db.query(models.User).filter(models.User.email == body.otpData.email).first()
     if db_user:
         raise HTTPException(status_code=400, detail="User already exists")
 
     # Create user
-    hashed_password = get_password_hash(reg_data.password)
+    hashed_password = get_password_hash(body.regData.password)
     db_user = models.User(
         id=str(uuid.uuid4()),
-        email=reg_data.email,
-        name=reg_data.name,
+        email=body.regData.email,
+        name=body.regData.name,
         hashed_password=hashed_password,
-        role=reg_data.role,
-        vehicle_type=reg_data.vehicleType
+        role=body.regData.role,
+        vehicle_type=body.regData.vehicleType
     )
     db.add(db_user)
     
