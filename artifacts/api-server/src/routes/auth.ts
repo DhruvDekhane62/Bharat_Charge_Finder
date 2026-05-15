@@ -17,7 +17,7 @@ function generateToken(userId: number): string {
 
 router.post("/register", async (req, res) => {
   try {
-    const { name, email, password, vehicleType } = req.body;
+    const { name, email, password, role, vehicleType } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ error: "Missing required fields" });
     }
@@ -33,6 +33,7 @@ router.post("/register", async (req, res) => {
         name,
         email,
         passwordHash: hashPassword(password),
+        role: role ?? "customer",
         vehicleType: vehicleType ?? "4W",
       })
       .returning();
@@ -45,6 +46,7 @@ router.post("/register", async (req, res) => {
         id: String(user.id),
         name: user.name,
         email: user.email,
+        role: user.role,
         vehicleType: user.vehicleType,
       },
     });
@@ -74,6 +76,7 @@ router.post("/login", async (req, res) => {
         id: String(user.id),
         name: user.name,
         email: user.email,
+        role: user.role,
         vehicleType: user.vehicleType,
       },
     });

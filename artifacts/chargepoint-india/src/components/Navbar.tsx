@@ -1,18 +1,20 @@
 import { Link, useLocation } from "wouter";
 import { Zap, Menu, X } from "lucide-react";
 import { useState } from "react";
-import { useLang } from "@/contexts/LanguageContext";
+import { useLang } from "@workspace/ui";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function Navbar() {
   const { t, lang, setLang } = useLang();
+  const { isAuthenticated, isAdmin, user, logout } = useAuth();
   const [location] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navLinks = [
-    { href:"/map",       label:"Map" },
-    { href:"/stations",  label:"Stations" },
-    { href:"/dashboard", label:"Dashboard" },
-    { href:"/admin",     label:"Admin" },
+    { href: "/map", label: "Map" },
+    { href: "/stations", label: "Stations" },
+    ...(isAuthenticated ? [{ href: "/dashboard", label: "Dashboard" }] : []),
+    ...(isAdmin ? [{ href: "/admin", label: "Admin Portal" }] : []),
   ];
 
   const isActive = (href: string) => location === href;
@@ -42,16 +44,34 @@ export default function Navbar() {
 
           <div className="hidden md:flex items-center gap-4">
             <button data-testid="button-lang-toggle" onClick={()=>setLang(lang==="en"?"hi":"en")}
-              className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
+              className="text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors mr-2"
             >{lang==="en"?"हि":"EN"}</button>
-            <Link href="/login">
-              <span className="text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors" data-testid="button-login">{t("login")}</span>
-            </Link>
-            <Link href="/register">
-              <button data-testid="button-register" className="text-sm font-bold px-4 py-1.5 bg-primary text-white rounded-sm hover:bg-primary/90 transition-colors">
-                {t("register")} →
-              </button>
-            </Link>
+            
+            {!isAuthenticated ? (
+              <>
+                <Link href="/login">
+                  <span className="text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer transition-colors" data-testid="button-login">{t("login")}</span>
+                </Link>
+                <Link href="/register">
+                  <button data-testid="button-register" className="text-sm font-bold px-4 py-1.5 bg-primary text-white rounded-sm hover:bg-primary/90 transition-colors">
+                    {t("register")} →
+                  </button>
+                </Link>
+              </>
+            ) : (
+              <div className="flex items-center gap-4">
+                <div className="flex flex-col items-end">
+                  <span className="text-xs font-bold text-foreground leading-none">{user?.name}</span>
+                  <span className="text-[10px] text-muted-foreground leading-none mt-1 capitalize">{user?.role}</span>
+                </div>
+                <button 
+                  onClick={logout}
+                  className="text-sm font-bold px-4 py-1.5 border border-border rounded-sm hover:bg-accent transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            )}
           </div>
 
           <button className="md:hidden text-muted-foreground" onClick={()=>setMenuOpen(!menuOpen)} data-testid="button-mobile-menu">
@@ -69,12 +89,30 @@ export default function Navbar() {
               </div>
             </Link>
           ))}
-          <div className="flex items-center gap-4 pt-2 border-t border-border">
-            <button onClick={()=>setLang(lang==="en"?"hi":"en")} className="text-sm font-semibold text-muted-foreground">{lang==="en"?"हि":"EN"}</button>
-            <Link href="/login"><span onClick={()=>setMenuOpen(false)} className="text-sm text-muted-foreground cursor-pointer">{t("login")}</span></Link>
-            <Link href="/register">
-              <button onClick={()=>setMenuOpen(false)} className="text-sm font-bold px-3 py-1.5 bg-primary text-white rounded-sm">{t("register")} →</button>
-            </Link>
+          <div className="flex flex-col gap-3 pt-2 border-t border-border">
+            <button onClick={()=>setLang(lang==="en"?"hi":"en")} className="text-sm font-semibold text-muted-foreground text-left px-0">{lang==="en"?"Change to Hindi":"EN Language"}</button>
+            
+            {!isAuthenticated ? (
+              <>
+                <Link href="/login"><span onClick={()=>setMenuOpen(false)} className="text-sm text-muted-foreground cursor-pointer">{t("login")}</span></Link>
+                <Link href="/register">
+                  <button onClick={()=>setMenuOpen(false)} className="text-sm font-bold px-3 py-1.5 bg-primary text-white rounded-sm w-full text-left">{t("register")} →</button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <div className="py-1">
+                  <p className="text-sm font-bold text-foreground">{user?.name}</p>
+                  <p className="text-xs text-muted-foreground capitalize">{user?.role}</p>
+                </div>
+                <button 
+                  onClick={() => { logout(); setMenuOpen(false); }}
+                  className="text-sm font-bold px-3 py-1.5 border border-border rounded-sm w-full text-left"
+                >
+                  Logout
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

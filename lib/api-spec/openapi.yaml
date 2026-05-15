@@ -70,6 +70,52 @@ paths:
               schema:
                 $ref: "#/components/schemas/AuthResponse"
 
+  /auth/register-request-otp:
+    post:
+      operationId: registerRequestOtp
+      tags: [auth]
+      summary: Request OTP for registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "200":
+          description: OTP sent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+
+  /auth/register-verify-otp:
+    post:
+      operationId: registerVerifyOtp
+      tags: [auth]
+      summary: Verify OTP and complete registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                otpData:
+                  $ref: "#/components/schemas/VerifyOTPBody"
+                regData:
+                  $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "200":
+          description: Registration successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+
   /stations/nearby:
     get:
       operationId: getNearbyStations
@@ -123,6 +169,21 @@ paths:
       responses:
         "200":
           description: List of stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Station"
+
+  /stations/rankings:
+    get:
+      operationId: getStationRankings
+      tags: [stations]
+      summary: Get top rated stations
+      responses:
+        "200":
+          description: Ranked stations
           content:
             application/json:
               schema:
@@ -207,6 +268,49 @@ paths:
               schema:
                 $ref: "#/components/schemas/Booking"
 
+  /route/plan:
+    post:
+      operationId: planRoute
+      tags: [stations]
+      summary: Plan route with charging stops
+      parameters:
+        - name: startLat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: startLng
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: endLat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: endLng
+          in: query
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Route with stations
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  route:
+                    type: array
+                    items:
+                      type: object
+                  stations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Station"
+
   /bookings/{id}/cancel:
     patch:
       operationId: cancelBooking
@@ -289,10 +393,13 @@ components:
           type: string
         password:
           type: string
+        role:
+          type: string
+          enum: [customer, admin]
         vehicleType:
           type: string
           enum: [2W, 4W, EV]
-      required: [name, email, password, vehicleType]
+      required: [name, email, password, role, vehicleType]
 
     LoginBody:
       type: object
@@ -302,6 +409,15 @@ components:
         password:
           type: string
       required: [email, password]
+
+    VerifyOTPBody:
+      type: object
+      properties:
+        email:
+          type: string
+        otp:
+          type: string
+      required: [email, otp]
 
     AuthResponse:
       type: object
@@ -323,7 +439,10 @@ components:
           type: string
         vehicleType:
           type: string
-      required: [id, name, email, vehicleType]
+        role:
+          type: string
+          enum: [customer, admin]
+      required: [id, name, email, role, vehicleType]
 
     Station:
       type: object

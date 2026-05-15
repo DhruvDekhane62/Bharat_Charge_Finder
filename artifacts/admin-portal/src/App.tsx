@@ -1,15 +1,14 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
-import { Zap, TrendingUp, Battery, Star, Building2, PlusCircle, Loader2, LayoutDashboard } from "lucide-react";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useGetAdminAnalytics, useCreateStation, getListStationsQueryKey } from "@workspace/api-client-react";
-import { useLang } from "@/contexts/LanguageContext";
-import { useToast } from "@/hooks/use-toast";
+import { Zap, TrendingUp, Building2, Star, PlusCircle, Loader2, LayoutDashboard } from "lucide-react";
+import { 
+  Form, FormControl, FormField, FormItem, FormLabel, FormMessage,
+  Input, Button, Skeleton, useLang, useToast
+} from "@workspace/ui";
+import { useGetAdminAnalytics, useCreateStation, getListStationsQueryKey, useLoginUser } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 const CHART_COLORS = ["#ef4444", "#06b6d4", "#f59e0b", "#8b5cf6", "#22c55e"];
@@ -27,8 +26,88 @@ const stationSchema = z.object({
 
 type StationForm = z.infer<typeof stationSchema>;
 
-export default function Admin() {
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(6),
+});
+
+type LoginForm = z.infer<typeof loginSchema>;
+
+function AdminLogin({ onLogin }: { onLogin: (token: string) => void }) {
   const { t } = useLang();
+  const { toast } = useToast();
+  const loginMutation = useLoginUser();
+
+  const form = useForm<LoginForm>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: "", password: "" },
+  });
+
+  const onSubmit = (data: LoginForm) => {
+    loginMutation.mutate({ data }, {
+      onSuccess: (res) => {
+        if (res.user.role === "admin") {
+          onLogin(res.token);
+          toast({ title: "Admin Access Granted", description: "Welcome to the control panel." });
+        } else {
+          toast({ title: "Access Denied", description: "You do not have administrator privileges.", variant: "destructive" });
+        }
+      },
+      onError: () => {
+        toast({ title: "Authentication Failed", description: "Invalid credentials.", variant: "destructive" });
+      }
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-8">
+        <div className="text-center">
+          <div className="inline-flex p-3 rounded-xl bg-primary/10 mb-4 border border-primary/20">
+            <Zap className="h-8 w-8 text-primary fill-primary" />
+          </div>
+          <h1 className="text-3xl font-black text-white tracking-tight">ADMIN<span className="text-primary">PORTAL</span></h1>
+          <p className="text-slate-400 mt-2">Secure access for platform administrators</p>
+        </div>
+
+        <div className="bg-slate-900 border border-slate-800 p-8 rounded-2xl shadow-2xl backdrop-blur-sm">
+          <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+              <FormField control={form.control} name="email" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-slate-300">Admin Email</FormLabel>
+                  <FormControl>
+                    <Input className="bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-primary" placeholder="admin@chargepoint.in" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <FormField control={form.control} name="password" render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-slate-300">Secret Key</FormLabel>
+                  <FormControl>
+                    <Input type="password" className="bg-slate-950 border-slate-800 text-white placeholder:text-slate-600 focus:border-primary" placeholder="••••••••" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )} />
+              <Button type="submit" className="w-full h-11 font-bold text-base" disabled={loginMutation.isPending}>
+                {loginMutation.isPending ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : "Authenticate"}
+              </Button>
+            </form>
+          </Form>
+        </div>
+        <p className="text-center text-slate-500 text-xs uppercase tracking-widest">Authorized Personnel Only</p>
+      </div>
+    </div>
+  );
+}
+
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { t } = useLang();
+
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { data: analytics, isLoading } = useGetAdminAnalytics();
@@ -57,8 +136,16 @@ export default function Admin() {
 
   const tooltipStyle = { background:"hsl(var(--card))", border:"1px solid hsl(var(--border))", borderRadius:6, fontSize:12, color:"hsl(var(--foreground))" };
 
+  if (!isAuthenticated) {
+    return <AdminLogin onLogin={(token) => {
+      // In a real app, set the token in custom-fetch
+      // setAuthTokenGetter(() => token);
+      setIsAuthenticated(true);
+    }} />;
+  }
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Page header */}
       <div className="border-b border-border bg-card px-4 py-10 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">

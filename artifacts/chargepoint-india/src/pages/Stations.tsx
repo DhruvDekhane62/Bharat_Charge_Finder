@@ -4,6 +4,8 @@ import { Zap, Star, Clock, ArrowRight, Search, Battery } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useListStations } from "@workspace/api-client-react";
 import { useLang } from "@/contexts/LanguageContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useLocation } from "wouter";
 
 const chargerBadgeColors: Record<string, string> = {
   AC:   "bg-blue-500/15 text-blue-400 border border-blue-500/30",
@@ -22,13 +24,28 @@ const cityOptions = ["All Cities","Mumbai","Delhi","Bangalore","Chennai","Hydera
 
 export default function Stations() {
   const { t } = useLang();
+  const { isAuthenticated } = useAuth();
+  const [, setLocation] = useLocation();
   const [search, setSearch] = useState("");
   const [chargerType, setChargerType] = useState("All");
   const [city, setCity] = useState("All Cities");
 
+  const handleBooking = (id: string) => {
+    if (!isAuthenticated) {
+      setLocation(`/login?redirect=/booking/${id}`);
+    } else {
+      setLocation(`/booking/${id}`);
+    }
+  };
+
   const { data: stations = [], isLoading } = useListStations({
     chargerType: chargerType!=="All"?chargerType:undefined,
     city: city!=="All Cities"?city:undefined,
+  }, {
+    query: {
+      refetchInterval: 5000, // Update every 5 seconds for real-time feel
+      queryKey: ['/api/stations', chargerType, city]
+    }
   });
 
   const filtered = stations.filter(s =>
@@ -116,11 +133,13 @@ export default function Stations() {
                   </div>
                 </div>
                 <div className="mt-auto space-y-2">
-                  <Link href={`/stations/${station.id}`}>
-                    <button data-testid={`button-view-station-${station.id}`} className="w-full bg-primary text-white font-bold py-3 px-4 rounded-sm text-sm flex items-center justify-between hover:bg-primary/90 transition-colors">
-                      Book Slot <ArrowRight className="h-4 w-4"/>
-                    </button>
-                  </Link>
+                  <button 
+                    onClick={() => handleBooking(station.id)}
+                    data-testid={`button-view-station-${station.id}`} 
+                    className="w-full bg-primary text-white font-bold py-3 px-4 rounded-sm text-sm flex items-center justify-between hover:bg-primary/90 transition-colors"
+                  >
+                    Book Slot <ArrowRight className="h-4 w-4"/>
+                  </button>
                   <Link href="/map">
                     <button className="w-full border border-border font-medium py-2.5 px-4 rounded-sm text-sm flex items-center justify-between text-muted-foreground hover:text-foreground hover:border-foreground transition-colors">
                       View on Map <ArrowRight className="h-3.5 w-3.5"/>

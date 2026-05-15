@@ -21,6 +21,7 @@ export const RegisterUserBody = zod.object({
   name: zod.string(),
   email: zod.string(),
   password: zod.string(),
+  role: zod.enum(["customer", "admin"]),
   vehicleType: zod.enum(["2W", "4W", "EV"]),
 });
 
@@ -39,6 +40,54 @@ export const LoginUserResponse = zod.object({
     name: zod.string(),
     email: zod.string(),
     vehicleType: zod.string(),
+    role: zod.enum(["customer", "admin"]),
+  }),
+});
+
+/**
+ * @summary Request OTP for registration
+ */
+export const RegisterRequestOtpBody = zod.object({
+  name: zod.string(),
+  email: zod.string(),
+  password: zod.string(),
+  role: zod.enum(["customer", "admin"]),
+  vehicleType: zod.enum(["2W", "4W", "EV"]),
+});
+
+export const RegisterRequestOtpResponse = zod.object({
+  message: zod.string().optional(),
+});
+
+/**
+ * @summary Verify OTP and complete registration
+ */
+export const RegisterVerifyOtpBody = zod.object({
+  otpData: zod
+    .object({
+      email: zod.string(),
+      otp: zod.string(),
+    })
+    .optional(),
+  regData: zod
+    .object({
+      name: zod.string(),
+      email: zod.string(),
+      password: zod.string(),
+      role: zod.enum(["customer", "admin"]),
+      vehicleType: zod.enum(["2W", "4W", "EV"]),
+    })
+    .optional(),
+});
+
+export const RegisterVerifyOtpResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.string(),
+    name: zod.string(),
+    email: zod.string(),
+    vehicleType: zod.string(),
+    role: zod.enum(["customer", "admin"]),
   }),
 });
 
@@ -97,6 +146,28 @@ export const ListStationsResponseItem = zod.object({
   status: zod.enum(["active", "inactive", "maintenance"]),
 });
 export const ListStationsResponse = zod.array(ListStationsResponseItem);
+
+/**
+ * @summary Get top rated stations
+ */
+export const GetStationRankingsResponseItem = zod.object({
+  id: zod.string(),
+  name: zod.string(),
+  address: zod.string(),
+  city: zod.string(),
+  lat: zod.number(),
+  lng: zod.number(),
+  chargerTypes: zod.array(zod.string()),
+  totalSlots: zod.number(),
+  availableSlots: zod.number(),
+  pricePerUnit: zod.number(),
+  rating: zod.number(),
+  operatingHours: zod.string(),
+  status: zod.enum(["active", "inactive", "maintenance"]),
+});
+export const GetStationRankingsResponse = zod.array(
+  GetStationRankingsResponseItem,
+);
 
 /**
  * @summary Get station details
@@ -199,6 +270,39 @@ export const CreateBookingBody = zod.object({
   slotId: zod.string(),
   scheduledTime: zod.string(),
   duration: zod.number(),
+});
+
+/**
+ * @summary Plan route with charging stops
+ */
+export const PlanRouteQueryParams = zod.object({
+  startLat: zod.coerce.number(),
+  startLng: zod.coerce.number(),
+  endLat: zod.coerce.number(),
+  endLng: zod.coerce.number(),
+});
+
+export const PlanRouteResponse = zod.object({
+  route: zod.array(zod.object({}).passthrough()).optional(),
+  stations: zod
+    .array(
+      zod.object({
+        id: zod.string(),
+        name: zod.string(),
+        address: zod.string(),
+        city: zod.string(),
+        lat: zod.number(),
+        lng: zod.number(),
+        chargerTypes: zod.array(zod.string()),
+        totalSlots: zod.number(),
+        availableSlots: zod.number(),
+        pricePerUnit: zod.number(),
+        rating: zod.number(),
+        operatingHours: zod.string(),
+        status: zod.enum(["active", "inactive", "maintenance"]),
+      }),
+    )
+    .optional(),
 });
 
 /**

@@ -9,6 +9,14 @@ export interface HealthStatus {
   status: string;
 }
 
+export type RegisterBodyRole =
+  (typeof RegisterBodyRole)[keyof typeof RegisterBodyRole];
+
+export const RegisterBodyRole = {
+  customer: "customer",
+  admin: "admin",
+} as const;
+
 export type RegisterBodyVehicleType =
   (typeof RegisterBodyVehicleType)[keyof typeof RegisterBodyVehicleType];
 
@@ -22,6 +30,7 @@ export interface RegisterBody {
   name: string;
   email: string;
   password: string;
+  role: RegisterBodyRole;
   vehicleType: RegisterBodyVehicleType;
 }
 
@@ -30,11 +39,24 @@ export interface LoginBody {
   password: string;
 }
 
+export interface VerifyOTPBody {
+  email: string;
+  otp: string;
+}
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+
+export const UserRole = {
+  customer: "customer",
+  admin: "admin",
+} as const;
+
 export interface User {
   id: string;
   name: string;
   email: string;
   vehicleType: string;
+  role: UserRole;
 }
 
 export interface AuthResponse {
@@ -174,6 +196,15 @@ export interface StationsSummary {
   totalEVsServed: number;
 }
 
+export type RegisterRequestOtp200 = {
+  message?: string;
+};
+
+export type RegisterVerifyOtpBody = {
+  otpData?: VerifyOTPBody;
+  regData?: RegisterBody;
+};
+
 export type GetNearbyStationsParams = {
   lat: number;
   lng: number;
@@ -197,4 +228,18 @@ export type ListStationsParams = {
 
 export type GetStationSlotsParams = {
   date: string;
+};
+
+export type PlanRouteParams = {
+  startLat: number;
+  startLng: number;
+  endLat: number;
+  endLng: number;
+};
+
+export type PlanRoute200RouteItem = { [key: string]: unknown };
+
+export type PlanRoute200 = {
+  route?: PlanRoute200RouteItem[];
+  stations?: Station[];
 };

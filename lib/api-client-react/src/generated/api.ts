@@ -27,7 +27,11 @@ import type {
   HealthStatus,
   ListStationsParams,
   LoginBody,
+  PlanRoute200,
+  PlanRouteParams,
   RegisterBody,
+  RegisterRequestOtp200,
+  RegisterVerifyOtpBody,
   Slot,
   Station,
   StationDetail,
@@ -291,6 +295,178 @@ export const useLoginUser = <
 };
 
 /**
+ * @summary Request OTP for registration
+ */
+export const getRegisterRequestOtpUrl = () => {
+  return `/api/auth/register-request-otp`;
+};
+
+export const registerRequestOtp = async (
+  registerBody: RegisterBody,
+  options?: RequestInit,
+): Promise<RegisterRequestOtp200> => {
+  return customFetch<RegisterRequestOtp200>(getRegisterRequestOtpUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(registerBody),
+  });
+};
+
+export const getRegisterRequestOtpMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerRequestOtp>>,
+    TError,
+    { data: BodyType<RegisterBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerRequestOtp>>,
+  TError,
+  { data: BodyType<RegisterBody> },
+  TContext
+> => {
+  const mutationKey = ["registerRequestOtp"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerRequestOtp>>,
+    { data: BodyType<RegisterBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerRequestOtp(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterRequestOtpMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerRequestOtp>>
+>;
+export type RegisterRequestOtpMutationBody = BodyType<RegisterBody>;
+export type RegisterRequestOtpMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Request OTP for registration
+ */
+export const useRegisterRequestOtp = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerRequestOtp>>,
+    TError,
+    { data: BodyType<RegisterBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof registerRequestOtp>>,
+  TError,
+  { data: BodyType<RegisterBody> },
+  TContext
+> => {
+  return useMutation(getRegisterRequestOtpMutationOptions(options));
+};
+
+/**
+ * @summary Verify OTP and complete registration
+ */
+export const getRegisterVerifyOtpUrl = () => {
+  return `/api/auth/register-verify-otp`;
+};
+
+export const registerVerifyOtp = async (
+  registerVerifyOtpBody: RegisterVerifyOtpBody,
+  options?: RequestInit,
+): Promise<AuthResponse> => {
+  return customFetch<AuthResponse>(getRegisterVerifyOtpUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(registerVerifyOtpBody),
+  });
+};
+
+export const getRegisterVerifyOtpMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerVerifyOtp>>,
+    TError,
+    { data: BodyType<RegisterVerifyOtpBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerVerifyOtp>>,
+  TError,
+  { data: BodyType<RegisterVerifyOtpBody> },
+  TContext
+> => {
+  const mutationKey = ["registerVerifyOtp"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerVerifyOtp>>,
+    { data: BodyType<RegisterVerifyOtpBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerVerifyOtp(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterVerifyOtpMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerVerifyOtp>>
+>;
+export type RegisterVerifyOtpMutationBody = BodyType<RegisterVerifyOtpBody>;
+export type RegisterVerifyOtpMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Verify OTP and complete registration
+ */
+export const useRegisterVerifyOtp = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerVerifyOtp>>,
+    TError,
+    { data: BodyType<RegisterVerifyOtpBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof registerVerifyOtp>>,
+  TError,
+  { data: BodyType<RegisterVerifyOtpBody> },
+  TContext
+> => {
+  return useMutation(getRegisterVerifyOtpMutationOptions(options));
+};
+
+/**
  * @summary Get nearby charging stations
  */
 export const getGetNearbyStationsUrl = (params: GetNearbyStationsParams) => {
@@ -473,6 +649,81 @@ export function useListStations<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getListStationsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get top rated stations
+ */
+export const getGetStationRankingsUrl = () => {
+  return `/api/stations/rankings`;
+};
+
+export const getStationRankings = async (
+  options?: RequestInit,
+): Promise<Station[]> => {
+  return customFetch<Station[]>(getGetStationRankingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetStationRankingsQueryKey = () => {
+  return [`/api/stations/rankings`] as const;
+};
+
+export const getGetStationRankingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStationRankings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStationRankings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetStationRankingsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getStationRankings>>
+  > = ({ signal }) => getStationRankings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStationRankings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetStationRankingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStationRankings>>
+>;
+export type GetStationRankingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get top rated stations
+ */
+
+export function useGetStationRankings<
+  TData = Awaited<ReturnType<typeof getStationRankings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getStationRankings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStationRankingsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -836,6 +1087,102 @@ export const useCreateBooking = <
   TContext
 > => {
   return useMutation(getCreateBookingMutationOptions(options));
+};
+
+/**
+ * @summary Plan route with charging stops
+ */
+export const getPlanRouteUrl = (params: PlanRouteParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/route/plan?${stringifiedParams}`
+    : `/api/route/plan`;
+};
+
+export const planRoute = async (
+  params: PlanRouteParams,
+  options?: RequestInit,
+): Promise<PlanRoute200> => {
+  return customFetch<PlanRoute200>(getPlanRouteUrl(params), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getPlanRouteMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof planRoute>>,
+    TError,
+    { params: PlanRouteParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof planRoute>>,
+  TError,
+  { params: PlanRouteParams },
+  TContext
+> => {
+  const mutationKey = ["planRoute"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof planRoute>>,
+    { params: PlanRouteParams }
+  > = (props) => {
+    const { params } = props ?? {};
+
+    return planRoute(params, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PlanRouteMutationResult = NonNullable<
+  Awaited<ReturnType<typeof planRoute>>
+>;
+
+export type PlanRouteMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Plan route with charging stops
+ */
+export const usePlanRoute = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof planRoute>>,
+    TError,
+    { params: PlanRouteParams },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof planRoute>>,
+  TError,
+  { params: PlanRouteParams },
+  TContext
+> => {
+  return useMutation(getPlanRouteMutationOptions(options));
 };
 
 /**

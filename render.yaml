@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: bharat-charge-api
+    env: python
+    rootDir: artifacts/python-backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: bharat-charge-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+
+  - type: web
+    name: bharat-charge-frontend
+    env: static
+    rootDir: artifacts/chargepoint-india
+    buildCommand: pnpm install && pnpm run build
+    publishDir: dist
+    envVars:
+      - key: VITE_API_URL
+        fromService:
+          name: bharat-charge-api
+          type: web
+          property: host
+
+databases:
+  - name: bharat-charge-db
+    databaseName: chargepoint
+    user: charge_admin

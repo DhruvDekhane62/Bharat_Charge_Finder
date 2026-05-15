@@ -70,41 +70,24 @@ router.get("/summary", async (req, res) => {
   }
 });
 
-router.get("/", async (req, res) => {
+router.get("/:id/slots", async (req, res) => {
   try {
-    const { city, chargerType } = req.query;
-    let stations = await db.select().from(stationsTable);
+    const id = parseInt(req.params.id);
+    const slots = await db.select().from(slotsTable).where(eq(slotsTable.stationId, id));
 
-    if (city) {
-      stations = stations.filter((s) =>
-        s.city.toLowerCase().includes((city as string).toLowerCase())
-      );
-    }
-    if (chargerType) {
-      stations = stations.filter((s) =>
-        (s.chargerTypes as string[]).includes(chargerType as string)
-      );
-    }
-
-    const result = stations.map((s) => ({
-      id: String(s.id),
-      name: s.name,
-      address: s.address,
-      city: s.city,
-      lat: parseFloat(String(s.lat)),
-      lng: parseFloat(String(s.lng)),
-      chargerTypes: s.chargerTypes,
-      totalSlots: s.totalSlots,
-      availableSlots: s.totalSlots,
-      pricePerUnit: parseFloat(String(s.pricePerUnit)),
-      rating: parseFloat(String(s.rating)),
-      operatingHours: s.operatingHours,
-      status: s.status,
-    }));
-
-    res.json(result);
+    res.json(
+      slots.map((s) => ({
+        id: String(s.id),
+        stationId: String(s.stationId),
+        slotNumber: s.slotNumber,
+        status: s.status,
+        chargerType: s.chargerType,
+        startTime: s.startTime,
+        endTime: s.endTime,
+      }))
+    );
   } catch (err) {
-    req.log.error(err, "Error listing stations");
+    req.log.error(err, "Error fetching slots");
     res.status(500).json({ error: "Internal server error" });
   }
 });
@@ -151,24 +134,41 @@ router.get("/:id", async (req, res) => {
   }
 });
 
-router.get("/:id/slots", async (req, res) => {
+router.get("/", async (req, res) => {
   try {
-    const id = parseInt(req.params.id);
-    const slots = await db.select().from(slotsTable).where(eq(slotsTable.stationId, id));
+    const { city, chargerType } = req.query;
+    let stations = await db.select().from(stationsTable);
 
-    res.json(
-      slots.map((s) => ({
-        id: String(s.id),
-        stationId: String(s.stationId),
-        slotNumber: s.slotNumber,
-        status: s.status,
-        chargerType: s.chargerType,
-        startTime: s.startTime,
-        endTime: s.endTime,
-      }))
-    );
+    if (city) {
+      stations = stations.filter((s) =>
+        s.city.toLowerCase().includes((city as string).toLowerCase())
+      );
+    }
+    if (chargerType) {
+      stations = stations.filter((s) =>
+        (s.chargerTypes as string[]).includes(chargerType as string)
+      );
+    }
+
+    const result = stations.map((s) => ({
+      id: String(s.id),
+      name: s.name,
+      address: s.address,
+      city: s.city,
+      lat: parseFloat(String(s.lat)),
+      lng: parseFloat(String(s.lng)),
+      chargerTypes: s.chargerTypes,
+      totalSlots: s.totalSlots,
+      availableSlots: s.totalSlots,
+      pricePerUnit: parseFloat(String(s.pricePerUnit)),
+      rating: parseFloat(String(s.rating)),
+      operatingHours: s.operatingHours,
+      status: s.status,
+    }));
+
+    res.json(result);
   } catch (err) {
-    req.log.error(err, "Error fetching slots");
+    req.log.error(err, "Error listing stations");
     res.status(500).json({ error: "Internal server error" });
   }
 });

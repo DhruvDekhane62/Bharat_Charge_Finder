@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useRoute, useLocation, Link } from "wouter";
-import { MapPin, Zap, Star, Clock, Battery, ChevronLeft, Check, Loader2, CalendarDays, AlertCircle } from "lucide-react";
+import { MapPin, Zap, Star, Clock, Battery, ChevronLeft, Check, Loader2, CalendarDays, AlertCircle, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetStation, useGetStationSlots, useCreateBooking, getListBookingsQueryKey } from "@workspace/api-client-react";
 import { useLang } from "@/contexts/LanguageContext";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
 
 const chargerColors: Record<string, string> = {
   AC:   "bg-blue-500/15 text-blue-400 border-blue-500/30",
@@ -25,30 +26,58 @@ export default function StationDetail() {
   const { t } = useLang();
   const [, params] = useRoute("/stations/:id");
   const [, setLocation] = useLocation();
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
   const stationId = params?.id ?? "";
 
-  const today = new Date().toISOString().split("T")[0];
-  const [selectedDate, setSelectedDate] = useState(today);
-  const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
-  const [duration, setDuration] = useState(1);
+  const { data: station, isLoading: stationLoading } = useGetStation(stationId, { query:{ enabled:!!stationId, queryKey: ['/api/stations', stationId] } });
+  
+  const { isAuthenticated } = useAuth();
 
-  const { data: station, isLoading: stationLoading } = useGetStation(stationId, { query:{ enabled:!!stationId } });
-  const { data: slots = [], isLoading: slotsLoading } = useGetStationSlots(stationId, { date:selectedDate }, { query:{ enabled:!!stationId } });
-  const createBooking = useCreateBooking();
-  const selectedSlot = slots.find(s=>String(s.id)===selectedSlotId);
+  const [rating, setRating] = useState<number>(5);
+  const [comment, setComment] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const handleBook = () => {
-    if (!selectedSlotId||!selectedSlot) return;
-    createBooking.mutate({ data:{ stationId, slotId:selectedSlotId, scheduledTime:`${selectedDate}T${selectedSlot.startTime}`, duration } }, {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey:getListBookingsQueryKey() });
-        toast({ title:t("bookingConfirmed"), description:`Slot ${selectedSlot.slotNumber} booked at ${station?.name}` });
-        setLocation("/dashboard");
-      },
-      onError: () => toast({ title:"Booking failed", description:"Please try again.", variant:"destructive" }),
-    });
+  const handleBookRedirect = () => {
+    if (!isAuthenticated) {
+      setLocation(`/login?redirect=/booking/${stationId}`);
+    } else {
+      setLocation(`/booking/${stationId}`);
+    }
+  };
+
+  const submitFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isAuthenticated) {
+      toast({ title: "Login required", description: "Please login to leave feedback.", variant: "destructive" });
+      setLocation(`/login?redirect=/stations/${stationId}`);
+      return;
+    }
+    if (!comment.trim()) return;
+
+    setIsSubmitting(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await fetch(`/api/stations/${stationId}/reviews`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify({ rating, comment })
+      });
+      
+      if (!res.ok) throw new Error("Failed to submit feedback");
+      
+      toast({ title: "Feedback submitted", description: "Thank you for your review!" });
+      setComment("");
+      queryClient.invalidateQueries({ queryKey: ['/api/stations'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stations', stationId] });
+    } catch (err) {
+      toast({ title: "Error", description: "Could not submit feedback.", variant: "destructive" });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (stationLoading) {
@@ -64,8 +93,6 @@ export default function StationDetail() {
       <Link href="/stations"><Button variant="outline" className="rounded-sm">{t("back")}</Button></Link>
     </div>;
   }
-
-  const estimatedCost = selectedSlot ? (parseFloat(String(station.pricePerUnit))*duration*10).toFixed(2) : null;
 
   return (
     <div className="min-h-screen bg-background">
@@ -100,6 +127,9 @@ export default function StationDetail() {
                 </div>
               </div>
             </div>
+            <Button size="lg" className="hidden sm:flex font-bold rounded-sm shadow-lg shadow-primary/20" onClick={handleBookRedirect}>
+              {t("bookNow")} <Zap className="ml-2 h-4 w-4 fill-current"/>
+            </Button>
           </div>
           <div className="flex flex-wrap gap-2 mt-4">
             {(station.chargerTypes as string[]).map(type=>(
@@ -109,113 +139,122 @@ export default function StationDetail() {
         </div>
       </div>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Slot selection */}
-        <div className="lg:col-span-2 space-y-6">
-          <div className="bg-card border border-border rounded-sm p-5">
-            <h2 className="font-bold text-lg mb-4 flex items-center gap-2">
-              <CalendarDays className="h-5 w-5 text-primary"/> {t("selectDate")}
-            </h2>
-            <input data-testid="input-date" type="date" min={today} value={selectedDate}
-              onChange={e=>{ setSelectedDate(e.target.value); setSelectedSlotId(null); }}
-              className="w-full px-3 py-2 rounded-sm border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
-            />
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <div className="lg:col-span-2 space-y-8">
+            <div className="relative aspect-video rounded-sm overflow-hidden bg-muted border border-border">
+              <img 
+                src={station.image_url || "https://images.unsplash.com/photo-1593941707882-a5bba14938c7?auto=format&fit=crop&q=80&w=1200"} 
+                alt={station.name}
+                className="w-full h-full object-cover"
+              />
+            </div>
+
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold">About this Station</h2>
+              <p className="text-muted-foreground leading-relaxed">
+                Experience premium EV charging at {station.name}. Located in the heart of {station.city}, this station offers reliable {station.chargerTypes?.join(" and ")} charging options for all compatible electric vehicles.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="p-4 rounded-sm border border-border bg-card space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Price</p>
+                <p className="text-2xl font-black text-primary">₹{station.pricePerUnit}<span className="text-sm font-normal text-muted-foreground ml-1">/kWh</span></p>
+              </div>
+              <div className="p-4 rounded-sm border border-border bg-card space-y-1">
+                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Status</p>
+                <p className="text-2xl font-black text-green-500 uppercase">Online</p>
+              </div>
+            </div>
+
+            {/* Reviews Section */}
+            <div className="space-y-6 pt-6 border-t border-border">
+              <h2 className="text-xl font-bold flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-primary" /> Reviews & Feedback
+              </h2>
+              
+              <div className="bg-card border border-border rounded-sm p-6">
+                <h3 className="font-bold text-sm mb-4">Leave a Review</h3>
+                <form onSubmit={submitFeedback} className="space-y-4">
+                  <div className="flex items-center gap-2 mb-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button 
+                        key={star} 
+                        type="button" 
+                        onClick={() => setRating(star)}
+                        className="focus:outline-none"
+                      >
+                        <Star className={`h-6 w-6 ${rating >= star ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground'}`} />
+                      </button>
+                    ))}
+                  </div>
+                  <textarea 
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    placeholder="Share your experience at this station..."
+                    className="w-full bg-background border border-border rounded-sm p-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary min-h-[100px]"
+                    required
+                  />
+                  <Button type="submit" disabled={isSubmitting || !comment.trim()} className="font-bold rounded-sm">
+                    {isSubmitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+                    Submit Feedback
+                  </Button>
+                </form>
+              </div>
+
+              <div className="space-y-4">
+                {(station as any).reviews && (station as any).reviews.length > 0 ? (
+                  ((station as any).reviews as any[]).map((review) => (
+                    <div key={review.id} className="bg-card border border-border p-4 rounded-sm">
+                      <div className="flex justify-between items-start mb-2">
+                        <div>
+                          <p className="font-bold text-sm">{review.userName}</p>
+                          <p className="text-xs text-muted-foreground">{new Date(review.createdAt).toLocaleDateString()}</p>
+                        </div>
+                        <div className="flex">
+                          {[...Array(5)].map((_, i) => (
+                            <Star key={i} className={`h-3 w-3 ${i < review.rating ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground opacity-30'}`} />
+                          ))}
+                        </div>
+                      </div>
+                      <p className="text-sm text-foreground mt-2">{review.comment}</p>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted-foreground py-4 text-center border border-dashed border-border rounded-sm">
+                    No reviews yet. Be the first to review this station!
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
 
-          <div className="bg-card border border-border rounded-sm p-5">
-            <h2 className="font-bold text-lg mb-4 flex items-center gap-2">
-              <Battery className="h-5 w-5 text-primary"/> {t("selectSlot")}
-            </h2>
-            {slotsLoading ? (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {[...Array(6)].map((_,i)=><Skeleton key={i} className="h-20 rounded-sm"/>)}
+          <div className="space-y-6">
+            <div className="bg-card border border-border rounded-sm p-6 space-y-6">
+              <div className="space-y-2">
+                <h3 className="font-bold">Reserve a Slot</h3>
+                <p className="text-sm text-muted-foreground">Book your charging session in advance to avoid waiting.</p>
               </div>
-            ) : slots.length===0 ? (
-              <div className="text-center py-8 text-muted-foreground">
-                <Battery className="h-8 w-8 mx-auto mb-2 opacity-50"/>
-                <p>No slots available for this date</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {slots.map(slot=>{
-                  const sc = slotStatusConfig[slot.status]??slotStatusConfig.available;
-                  const isSelected = String(slot.id)===selectedSlotId;
-                  return (
-                    <button key={slot.id} data-testid={`slot-${slot.id}`} disabled={!sc.available}
-                      onClick={()=>setSelectedSlotId(isSelected?null:String(slot.id))}
-                      className={`relative rounded-sm border-2 p-3 text-left transition-all ${
-                        isSelected ? "border-primary bg-primary/10 shadow-md"
-                        : sc.available ? "border-border hover:border-primary/50 hover:bg-muted/50"
-                        : `${sc.color} cursor-not-allowed opacity-60`
-                      }`}
-                    >
-                      {isSelected && <div className="absolute top-2 right-2 bg-primary rounded-full p-0.5"><Check className="h-3 w-3 text-white"/></div>}
-                      <p className="font-bold text-sm">Slot #{slot.slotNumber}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{slot.chargerType}</p>
-                      <p className="text-xs mt-1 font-medium">{slot.startTime} – {slot.endTime}</p>
-                      <span className={`inline-flex items-center mt-1.5 px-1.5 py-0.5 rounded-sm text-xs font-semibold ${sc.available?"bg-green-500/10 text-green-400":""}`}>
-                        {sc.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Booking summary */}
-        <div className="space-y-4">
-          <div className="bg-card border border-border rounded-sm p-5 sticky top-20">
-            <h2 className="font-bold text-lg mb-4">Booking Summary</h2>
-            <div className="space-y-3 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("stationName")}</span>
-                <span className="font-semibold text-right max-w-[120px] leading-tight">{station.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("city")}</span>
-                <span className="font-semibold">{station.city}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">{t("price")}</span>
-                <span className="font-semibold">₹{station.pricePerUnit}/kWh</span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">{t("chargerType")}</span>
-                <span className="font-semibold">{selectedSlot?.chargerType??"—"}</span>
-              </div>
-              <hr className="border-border"/>
-              <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">{t("selectDuration")}</span>
-                <div className="flex items-center gap-2">
-                  <button onClick={()=>setDuration(d=>Math.max(1,d-1))} className="w-7 h-7 rounded-sm border border-border hover:bg-muted flex items-center justify-center font-bold" data-testid="button-duration-minus">–</button>
-                  <span className="font-bold w-6 text-center">{duration}</span>
-                  <button onClick={()=>setDuration(d=>Math.min(8,d+1))} className="w-7 h-7 rounded-sm border border-border hover:bg-muted flex items-center justify-center font-bold" data-testid="button-duration-plus">+</button>
-                  <span className="text-muted-foreground">{t("hour")}</span>
+              <Button className="w-full font-bold h-12 rounded-sm shadow-lg shadow-primary/20" onClick={handleBookRedirect}>
+                {t("bookNow")} <Zap className="ml-2 h-4 w-4 fill-current"/>
+              </Button>
+              <div className="pt-4 border-t border-border space-y-4">
+                <div className="flex gap-3 text-sm">
+                  <MapPin className="h-4 w-4 text-primary shrink-0"/>
+                  <span className="text-muted-foreground">{station.address}, {station.city}, {station.state}</span>
+                </div>
+                <div className="flex gap-3 text-sm">
+                  <Clock className="h-4 w-4 text-primary shrink-0"/>
+                  <span className="text-muted-foreground">{station.operatingHours}</span>
                 </div>
               </div>
-              {estimatedCost && (
-                <div className="flex justify-between items-center bg-primary/10 border border-primary/20 rounded-sm p-3 mt-2">
-                  <span className="font-semibold">{t("totalCost")}</span>
-                  <span className="font-black text-xl text-primary">₹{estimatedCost}</span>
-                </div>
-              )}
             </div>
-            <Button className="w-full mt-4 font-bold h-11 rounded-sm" disabled={!selectedSlotId||createBooking.isPending} onClick={handleBook} data-testid="button-book-now">
-              {createBooking.isPending ? <Loader2 className="h-4 w-4 animate-spin mr-2"/> : <Zap className="h-4 w-4 mr-2"/>}
-              {t("bookNow")}
-            </Button>
-            {!selectedSlotId && <p className="text-xs text-muted-foreground text-center mt-2">Select a slot to continue</p>}
-          </div>
 
-          <div className="bg-card border border-border rounded-sm p-4 text-sm space-y-2">
-            <h3 className="font-semibold mb-2">Station Info</h3>
-            <div className="flex gap-1.5 text-muted-foreground">
-              <MapPin className="h-4 w-4 shrink-0 mt-0.5 text-primary"/><span>{station.address}</span>
-            </div>
-            <div className="flex gap-1.5 text-muted-foreground">
-              <Clock className="h-4 w-4 shrink-0 mt-0.5 text-primary"/><span>{station.operatingHours}</span>
+            <div className="bg-primary/5 border border-primary/10 rounded-sm p-6">
+              <h4 className="font-bold text-sm mb-2">Need Help?</h4>
+              <p className="text-xs text-muted-foreground mb-4">Contact our support team for any issues regarding your charging session.</p>
+              <Button variant="link" className="p-0 h-auto text-primary text-xs font-bold">Support Center →</Button>
             </div>
           </div>
         </div>
